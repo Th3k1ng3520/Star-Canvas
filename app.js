@@ -2,8 +2,10 @@ const $ = id => document.getElementById(id);
 const lobbyScreen = $('lobbyScreen'), studioScreen = $('studioScreen'), roomModal = $('roomModal');
 const roomCodeInput = $('roomCodeInput'), errorMsg = $('errorMsg'), randomCodeBtn = $('randomCodeBtn'), confirmRoomBtn = $('confirmRoomBtn');
 
+let modalMode = 'create', peer = null, conns = new Array();
+
 function openModal(mode) {
-  errorMsg.textContent = ''; roomCodeInput.value = '';
+  modalMode = mode; errorMsg.textContent = ''; roomCodeInput.value = '';
   $('modalTitle').textContent = mode === 'create' ? 'CREATE ROOM' : 'JOIN ROOM';
   $('modalSubtitle').textContent = mode === 'create' ? 'Pick a 4-digit code (e.g. 9332)' : 'Enter the 4-digit room code';
   randomCodeBtn.style.display = mode === 'create' ? 'block' : 'none';
@@ -16,11 +18,55 @@ const closeModal = () => roomModal.classList.remove('active');
 roomCodeInput.oninput = () => { roomCodeInput.value = roomCodeInput.value.replace(/[^0-9]/g, ''); errorMsg.textContent = ''; };
 randomCodeBtn.onclick = () => { roomCodeInput.value = Math.floor(1000 + Math.random() * 9000).toString(); errorMsg.textContent = ''; };
 
+function setupMultiplayer(code, mode) {
+  if (peer) { peer.destroy(); peer = null; }
+  conns = new Array();
+  const roomId = 'starcanvas-room-' + code;
+  const badge = $('activeRoomDisplay');
+
+  if (mode === 'create') {
+    badge.textContent = 'ROOM: ' + code + ' (WAITING...)';
+    peer = new Peer(roomId);
+    peer.on('error', err => {
+      badge.textContent = err.type === 'unavailable-id' ? 'ROOM: ' + code + ' (CODE IN USE!)' : 'ROOM: ' + code + ' (OFFLINE)';
+    });
+    peer.on('connection', conn => {
+      conns.push(conn);
+      badge.textContent = 'ROOM: ' + code + ' (CONNECTED!)';
+      conn.on('open', () => {
+        conn.send({ type: 'fullSync', img: mainCanvas.toDataURL('image/png') });
+      });
+      conn.on('data', data => handleRemoteData(data, conn));
+      conn.on('close', () => {
+        conns = conns.filter(c => c !== conn);
+        if (!conns.length) badge.textContent = 'ROOM: ' + code + ' (WAITING...)';
+      });
+    });
+  } else {
+    badge.textContent = 'ROOM: ' + code + ' (JOINING...)';
+    peer = new Peer();
+    peer.on('open', () => {
+      const conn = peer.connect(roomId, { reliable: true });
+      conn.on('open', () => {
+        conns.push(conn);
+        badge.textContent = 'ROOM: ' + code + ' (CONNECTED!)';
+      });
+      conn.on('data', data => handleRemoteData(data, conn));
+      conn.on('close', () => { badge.textContent = 'ROOM: ' + code + ' (HOST LEFT)'; });
+    });
+    peer.on('error', () => { badge.textContent = 'ROOM: ' + code + ' (NOT FOUND)'; });
+  }
+}
+
+function broadcast(msg, excludeConn) {
+  conns.forEach(c => { if (c.open && c !== excludeConn) c.send(msg); });
+}
+
 function submitRoomCode() {
   const code = roomCodeInput.value.trim();
   if (code.length !== 4) { errorMsg.textContent = 'Please enter a 4-digit number!'; return; }
   closeModal(); lobbyScreen.classList.add('hidden'); studioScreen.classList.add('active');
-  $('activeRoomDisplay').textContent = 'ROOM: ' + code; centerCanvas();
+  centerCanvas(); setupMultiplayer(code, modalMode);
 }
 confirmRoomBtn.onclick = submitRoomCode;
 roomCodeInput.onkeydown = e => { if (e.key === 'Enter') submitRoomCode(); };
@@ -28,13 +74,21 @@ $('openCreateBtn').onclick = () => openModal('create');
 $('openJoinBtn').onclick = () => openModal('join');
 $('closeModalBtn').onclick = closeModal;
 roomModal.onclick = e => { if (e.target === roomModal) closeModal(); };
-$('leaveRoomBtn').onclick = () => { studioScreen.classList.remove('active'); lobbyScreen.classList.remove('hidden'); };
+$('leaveRoomBtn').onclick = () => {
+  if (peer) { peer.destroy(); peer = null; }
+  conns = new Array(); remoteCursor.style.display = 'none';
+  studioScreen.classList.remove('active'); lobbyScreen.classList.remove('hidden');
+};
 
 const viewport = $('viewport'), canvasContainer = $('canvasContainer'), mainCanvas = $('mainCanvas'), previewCanvas = $('previewCanvas');
 const ctx = mainCanvas.getContext('2d', { willReadFrequently: true }), pCtx = previewCanvas.getContext('2d');
 ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 3000, 3000);
 
-let tool = 'draw', color = '#000000', size = 6, drawing = false, sx = 0, sy = 0;
+const remoteCursor = document.createElement('div');
+remoteCursor.style.cssText = 'position:absolute;width:18px;height:18px;border-radius:50%;background:#ff2a85;border:3px solid #fff;box-shadow:0 0 10px #000;pointer-events:none;transform:translate(-50%,-50%);display:none;z-index:15;';
+canvasContainer.appendChild(remoteCursor);
+
+let tool = 'draw', color = '#000000', size = 6, drawing = false, sx = 0, sy = 0, lastX = 0, lastY = 0;
 let scale = 1, panX = 0, panY = 0, panning = false, psx = 0, psy = 0;
 let lassoPts = new Array(), sel = null, movingSel = false, dox = 0, doy = 0;
 
@@ -61,7 +115,6 @@ function coords(e) {
   const cx = e.touches ? e.touches.item(0).clientX : e.clientX, cy = e.touches ? e.touches.item(0).clientY : e.clientY;
   return { x: (cx - r.left - panX) / scale, y: (cy - r.top - panY) / scale, rx: cx, ry: cy };
 }
-
 document.querySelectorAll('.tool-btn[data-tool]').forEach(btn => {
   btn.onclick = () => {
     commitLasso();
@@ -73,33 +126,73 @@ document.querySelectorAll('.tool-btn[data-tool]').forEach(btn => {
 });
 $('colorPicker').oninput = e => color = e.target.value;
 $('brushSize').oninput = e => size = parseInt(e.target.value, 10);
-$('clearCanvasBtn').onclick = () => { commitLasso(); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 3000, 3000); };
+$('clearCanvasBtn').onclick = () => {
+  commitLasso(); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 3000, 3000);
+  broadcast({ type: 'clear' });
+};
 $('saveImgBtn').onclick = () => { commitLasso(); const a = document.createElement('a'); a.download = 'star-canvas.png'; a.href = mainCanvas.toDataURL(); a.click(); };
+
+function drawLineSeg(x1, y1, x2, y2, strokeCol, strokeW) {
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = strokeW; ctx.strokeStyle = strokeCol; ctx.stroke();
+}
+
+function handleRemoteData(data, senderConn) {
+  if (modalMode === 'create') broadcast(data, senderConn);
+  if (data.type === 'cursor') {
+    remoteCursor.style.display = 'block';
+    remoteCursor.style.left = data.x + 'px'; remoteCursor.style.top = data.y + 'px';
+    remoteCursor.style.background = data.color || '#ff2a85';
+  } else if (data.type === 'stroke') {
+    drawLineSeg(data.x1, data.y1, data.x2, data.y2, data.color, data.size);
+  } else if (data.type === 'shape') {
+    drawShape(ctx, data.shape, data.x1, data.y1, data.x2, data.y2, data.color, data.size);
+  } else if (data.type === 'bucket') {
+    floodFill(data.x, data.y, data.color);
+  } else if (data.type === 'clear') {
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 3000, 3000);
+  } else if (data.type === 'fullSync') {
+    const img = new Image();
+    img.onload = () => { ctx.clearRect(0, 0, 3000, 3000); ctx.drawImage(img, 0, 0); };
+    img.src = data.img;
+  }
+}
+
 function start(e) {
   const p = coords(e);
   if (tool === 'pan' || e.button === 1) { panning = true; psx = p.rx - panX; psy = p.ry - panY; viewport.style.cursor = 'grabbing'; return; }
-  if (tool === 'bucket') { floodFill(Math.floor(p.x), Math.floor(p.y), color); return; }
+  if (tool === 'bucket') {
+    const fx = Math.floor(p.x), fy = Math.floor(p.y);
+    floodFill(fx, fy, color); broadcast({ type: 'bucket', x: fx, y: fy, color }); return;
+  }
   if (tool === 'lasso') {
     if (sel && p.x >= sel.x && p.x <= sel.x + sel.w && p.y >= sel.y && p.y <= sel.y + sel.h) {
       movingSel = true; dox = p.x - sel.x; doy = p.y - sel.y; return;
     }
     commitLasso(); lassoPts = new Array({ x: p.x, y: p.y }); drawing = true; return;
   }
-  drawing = true; sx = p.x; sy = p.y;
+  drawing = true; sx = p.x; sy = p.y; lastX = p.x; lastY = p.y;
   if (tool === 'draw' || tool === 'eraser') {
-    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.lineWidth = size; ctx.strokeStyle = tool === 'eraser' ? '#ffffff' : color;
+    const col = tool === 'eraser' ? '#ffffff' : color;
+    drawLineSeg(lastX, lastY, p.x, p.y, col, size);
+    broadcast({ type: 'stroke', x1: lastX, y1: lastY, x2: p.x, y2: p.y, color: col, size });
   }
 }
 
 function move(e) {
   const p = coords(e);
+  broadcast({ type: 'cursor', x: p.x, y: p.y, color });
   if (panning) { panX = p.rx - psx; panY = p.ry - psy; updateTransform(); return; }
   if (movingSel && sel) { sel.x = p.x - dox; sel.y = p.y - doy; drawLassoPreview(); return; }
   if (!drawing) return;
-  if (tool === 'draw' || tool === 'eraser') { ctx.lineTo(p.x, p.y); ctx.stroke(); }
-  else if (tool === 'shape') { pCtx.clearRect(0, 0, 3000, 3000); drawShape(pCtx, $('shapeType').value, sx, sy, p.x, p.y); }
-  else if (tool === 'lasso') {
+  if (tool === 'draw' || tool === 'eraser') {
+    const col = tool === 'eraser' ? '#ffffff' : color;
+    drawLineSeg(lastX, lastY, p.x, p.y, col, size);
+    broadcast({ type: 'stroke', x1: lastX, y1: lastY, x2: p.x, y2: p.y, color: col, size });
+    lastX = p.x; lastY = p.y;
+  } else if (tool === 'shape') {
+    pCtx.clearRect(0, 0, 3000, 3000); drawShape(pCtx, $('shapeType').value, sx, sy, p.x, p.y, color, size);
+  } else if (tool === 'lasso') {
     lassoPts.push({ x: p.x, y: p.y }); pCtx.clearRect(0, 0, 3000, 3000);
     pCtx.save(); pCtx.setLineDash([8, 6]); pCtx.strokeStyle = '#000'; pCtx.lineWidth = 2; pCtx.beginPath();
     lassoPts.forEach((pt, i) => i ? pCtx.lineTo(pt.x, pt.y) : pCtx.moveTo(pt.x, pt.y)); pCtx.stroke(); pCtx.restore();
@@ -113,12 +206,14 @@ function end(e) {
   drawing = false;
   if (tool === 'shape') {
     const p = e.changedTouches ? coords({ touches: e.changedTouches }) : coords(e);
-    pCtx.clearRect(0, 0, 3000, 3000); drawShape(ctx, $('shapeType').value, sx, sy, p.x, p.y);
+    const sh = $('shapeType').value;
+    pCtx.clearRect(0, 0, 3000, 3000); drawShape(ctx, sh, sx, sy, p.x, p.y, color, size);
+    broadcast({ type: 'shape', shape: sh, x1: sx, y1: sy, x2: p.x, y2: p.y, color, size });
   } else if (tool === 'lasso' && lassoPts.length > 2) captureLasso();
 }
 
-function drawShape(c, type, x1, y1, x2, y2) {
-  c.save(); c.strokeStyle = color; c.lineWidth = size; c.lineJoin = 'round'; c.lineCap = 'round'; c.beginPath();
+function drawShape(c, type, x1, y1, x2, y2, col, sz) {
+  c.save(); c.strokeStyle = col; c.lineWidth = sz; c.lineJoin = 'round'; c.lineCap = 'round'; c.beginPath();
   if (type === 'rect') c.strokeRect(x1, y1, x2 - x1, y2 - y1);
   else if (type === 'circle') { const rx = Math.abs(x2 - x1) / 2, ry = Math.abs(y2 - y1) / 2; c.ellipse(Math.min(x1, x2) + rx, Math.min(y1, y2) + ry, rx, ry, 0, 0, Math.PI * 2); c.stroke(); }
   else if (type === 'line') { c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); }
@@ -147,7 +242,11 @@ function drawLassoPreview() {
   if (!sel) return; pCtx.clearRect(0, 0, 3000, 3000); pCtx.drawImage(sel.canvas, sel.x, sel.y);
   pCtx.save(); pCtx.setLineDash([6, 6]); pCtx.strokeStyle = '#000'; pCtx.lineWidth = 2; pCtx.strokeRect(sel.x, sel.y, sel.w, sel.h); pCtx.restore();
 }
-function commitLasso() { if (!sel) return; ctx.drawImage(sel.canvas, sel.x, sel.y); sel = null; lassoPts = new Array(); pCtx.clearRect(0, 0, 3000, 3000); }
+function commitLasso() {
+  if (!sel) return;
+  ctx.drawImage(sel.canvas, sel.x, sel.y); sel = null; lassoPts = new Array(); pCtx.clearRect(0, 0, 3000, 3000);
+  broadcast({ type: 'fullSync', img: mainCanvas.toDataURL('image/png') });
+}
 
 function floodFill(x0, y0, hex) {
   if (x0 < 0 || y0 < 0 || x0 >= 3000 || y0 >= 3000) return;
