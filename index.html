@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Star Canvas</title>
+  <!-- Bold retro display font matching your mockup -->
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #000000;
+      color: #ffffff;
+      font-family: 'Space Grotesk', sans-serif;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      padding: 40px 50px;
+    }
+
+    /* Top Left Logo Area */
+    .header {
+      z-index: 2;
+      margin-bottom: 50px;
+    }
+
+    .small-star {
+      width: 58px;
+      height: 58px;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .title {
+      font-family: 'Limelight', cursive;
+      font-size: clamp(2.8rem, 6vw, 4.5rem);
+      letter-spacing: 3px;
+      color: #ffffff;
+      text-transform: uppercase;
+      line-height: 1;
+    }
+
+    /* Main Lobby Buttons */
+    .menu-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+      z-index: 2;
+      max-width: 440px;
+      width: 100%;
+    }
+
+    .lobby-btn {
+      background-color: #ffffff;
+      color: #000000;
+      border: 4px solid #ffffff;
+      border-radius: 36px;
+      padding: 34px 28px;
+      font-family: 'Limelight', cursive;
+      font-size: clamp(1.6rem, 3vw, 2.2rem);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+      text-align: center;
+      box-shadow: 0 8px 25px rgba(255, 255, 255, 0.08);
+    }
+
+    .lobby-btn:hover {
+      transform: scale(1.03);
+      background-color: #000000;
+      color: #ffffff;
+    }
+
+    .lobby-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Giant Bottom-Right Decorative Star */
+    .big-star-bg {
+      position: absolute;
+      bottom: -110px;
+      right: -90px;
+      width: clamp(320px, 50vw, 620px);
+      height: clamp(320px, 50vw, 620px);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Center Popup Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      padding: 20px;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-card {
+      background-color: #000000;
+      border: 4px solid #ffffff;
+      border-radius: 28px;
+      padding: 36px 32px;
+      width: 100%;
+      max-width: 400px;
+      text-align: center;
+      position: relative;
+      box-shadow: 0 0 40px rgba(255, 255, 255, 0.18);
+      animation: popIn 0.18s ease-out;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.9); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .close-modal {
+      position: absolute;
+      top: 14px;
+      right: 18px;
+      background: none;
+      border: none;
+      color: #ffffff;
+      font-size: 1.8rem;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .modal-title {
+      font-family: 'Limelight', cursive;
+      font-size: 1.9rem;
+      margin-bottom: 10px;
+      letter-spacing: 1.5px;
+    }
+
+    .modal-subtitle {
+      font-size: 0.95rem;
+      color: #cccccc;
+      margin-bottom: 24px;
+    }
+
+    .code-input {
+      width: 100%;
+      background-color: #111111;
+      border: 3px solid #ffffff;
+      border-radius: 16px;
+      color: #ffffff;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: 12px;
+      text-align: center;
+      padding: 14px;
+      margin-bottom: 14px;
+      outline: none;
+    }
+
+    .code-input::placeholder {
+      color: #444444;
+      letter-spacing: 8px;
+    }
+
+    .error-msg {
+      color: #ff6b6b;
+      font-size: 0.9rem;
+      min-height: 20px;
+      margin-bottom: 14px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    .action-btn {
+      flex: 1;
+      padding: 14px 18px;
+      border-radius: 16px;
+      font-family: 'Limelight', cursive;
+      font-size: 1.15rem;
+      letter-spacing: 1px;
+      cursor: pointer;
+      border: 2px solid #ffffff;
+      transition: 0.15s ease;
+    }
+
+    .btn-primary {
+      background-color: #ffffff;
+      color: #000000;
+    }
+
+    .btn-primary:hover {
+      background-color: #dddddd;
+    }
+
+    .btn-secondary {
+      background-color: #000000;
+      color: #ffffff;
+    }
+
+    .btn-secondary:hover {
+      background-color: #222222;
+    }
+
+    /* Mobile Adjustments */
+    @media (max-width: 600px) {
+      body {
+        padding: 28px 24px;
+      }
+      .lobby-btn {
+        padding: 26px 20px;
+      }
+      .big-star-bg {
+        width: 340px;
+        height: 340px;
+        bottom: -70px;
+        right: -70px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Left Star + Title -->
+  <header class="header">
+    <svg class="small-star" viewBox="0 0 100 100" fill="none" xmlns="http://w3.org">
+      <polygon points="50,5 63,36 96,39 71,60 79,93 50,75 21,93 29,60 4,39 37,36"
+               stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round"/>
+    </svg>
+    <h1 class="title">STAR CANVAS</h1>
+  </header>
+
+  <!-- Create & Join Room Buttons -->
+  <main class="menu-buttons">
+    <button class="lobby-btn" id="openCreateBtn">CREATE ROOM</button>
+    <button class="lobby-btn" id="openJoinBtn">JOIN ROOM</button>
+  </main>
+
+  <!-- Giant Bottom-Right Star -->
+  <svg class="big-star-bg" viewBox="0 0 100 100" fill="none" xmlns="http://w3.org">
+    <polygon points="50,3 63,35 97,38 71,60 79,94 50,76 21,94 29,60 3,38 37,35"
+             stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>
+  </svg>
+
+  <!-- Center Popup Modal -->
+  <div class="modal-overlay" id="roomModal">
+    <div class="modal-card">
+      <button class="close-modal" id="closeModalBtn" aria-label="Close">&times;</button>
+      <h2 class="modal-title" id="modalTitle">CREATE ROOM</h2>
+      <p class="modal-subtitle" id="modalSubtitle">Pick a 4-digit code to share with your sister</p>
+
+      <input
+        type="text"
+        id="roomCodeInput"
+        class="code-input"
+        maxlength="4"
+        inputmode="numeric"
+        placeholder="0000"
+        autocomplete="off"
+      />
+
+      <div class="error-msg" id="errorMsg"></div>
+
+      <div class="modal-actions">
+        <button class="action-btn btn-secondary" id="randomCodeBtn" type="button">RANDOM</button>
+        <button class="action-btn btn-primary" id="confirmRoomBtn" type="button">ENTER</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const roomModal = document.getElementById('roomModal');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalSubtitle = document.getElementById('modalSubtitle');
+    const roomCodeInput = document.getElementById('roomCodeInput');
+    const errorMsg = document.getElementById('errorMsg');
+    const randomCodeBtn = document.getElementById('randomCodeBtn');
+    const confirmRoomBtn = document.getElementById('confirmRoomBtn');
+
+    let currentMode = 'create'; // 'create' or 'join'
+
+    function openModal(mode) {
+      currentMode = mode;
+      errorMsg.textContent = '';
+      roomCodeInput.value = '';
+
+      if (mode === 'create') {
+        modalTitle.textContent = 'CREATE ROOM';
+        modalSubtitle.textContent = 'Type a 4-digit room code (e.g. 9332)';
+        randomCodeBtn.style.display = 'block';
+        confirmRoomBtn.textContent = 'CREATE';
+      } else {
+        modalTitle.textContent = 'JOIN ROOM';
+        modalSubtitle.textContent = 'Enter the 4-digit code to join';
+        randomCodeBtn.style.display = 'none';
+        confirmRoomBtn.textContent = 'JOIN';
+      }
+
+      roomModal.classList.add('active');
+      setTimeout(() => roomCodeInput.focus(), 50);
+    }
+
+    function closeModal() {
+      roomModal.classList.remove('active');
+    }
+
+    // Only allow numbers in the 4-digit code box
+    roomCodeInput.addEventListener('input', () => {
+      roomCodeInput.value = roomCodeInput.value.replace(/[^0-9]/g, '');
+      errorMsg.textContent = '';
+    });
+
+    // Generate a random 4-digit code
+    randomCodeBtn.addEventListener('click', () => {
+      const randomNum = Math.floor(1000 + Math.random() * 9000);
+      roomCodeInput.value = randomNum.toString();
+      errorMsg.textContent = '';
+    });
+
+    // Handle Create or Join submission
+    function submitRoomCode() {
+      const code = roomCodeInput.value.trim();
+      if (code.length !== 4) {
+        errorMsg.textContent = 'Please enter a 4-digit number!';
+        return;
+      }
+
+      // Temporary confirmation until Step 2 (Canvas) is connected
+      alert(
+        currentMode === 'create'
+          ? `Lobby ${code} ready! Next step: connecting this button to the big canvas.`
+          : `Joining room ${code}! Next step: connecting this button to the big canvas.`
+      );
+      closeModal();
+    }
+
+    confirmRoomBtn.addEventListener('click', submitRoomCode);
+
+    // Allow pressing Enter key inside the input
+    roomCodeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') submitRoomCode();
+    });
+
+    document.getElementById('openCreateBtn').addEventListener('click', () => openModal('create'));
+    document.getElementById('openJoinBtn').addEventListener('click', () => openModal('join'));
+    document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+
+    // Close popup if clicking outside the card
+roomModal.addEventListener('click', (e) => {
+if (e.target === roomModal) closeModal();
+});
