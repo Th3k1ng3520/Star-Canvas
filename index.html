@@ -2,286 +2,75 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Star Canvas</title>
-  <!-- Bold retro display font matching your mockup -->
   <link rel="preconnect" href="https://googleapis.com">
   <link rel="preconnect" href="https://gstatic.com" crossorigin>
   <link href="https://googleapis.com" rel="stylesheet">
-
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      background-color: #000000;
-      color: #ffffff;
-      font-family: 'Space Grotesk', sans-serif;
-      height: 100vh;
-      width: 100vw;
-      overflow: hidden;
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-start;
-      padding: 40px 50px;
-    }
-
-    /* Top Left Logo Area */
-    .header {
-      z-index: 2;
-      margin-bottom: 50px;
-    }
-
-    .small-star {
-      width: 58px;
-      height: 58px;
-      margin-bottom: 8px;
-      display: block;
-    }
-
-    .title {
-      font-family: 'Limelight', cursive;
-      font-size: clamp(2.8rem, 6vw, 4.5rem);
-      letter-spacing: 3px;
-      color: #ffffff;
-      text-transform: uppercase;
-      line-height: 1;
-    }
-
-    /* Main Lobby Buttons */
-    .menu-buttons {
-      display: flex;
-      flex-direction: column;
-      gap: 32px;
-      z-index: 2;
-      max-width: 440px;
-      width: 100%;
-    }
-
-    .lobby-btn {
-      background-color: #ffffff;
-      color: #000000;
-      border: 4px solid #ffffff;
-      border-radius: 36px;
-      padding: 34px 28px;
-      font-family: 'Limelight', cursive;
-      font-size: clamp(1.6rem, 3vw, 2.2rem);
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      cursor: pointer;
-      transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease;
-      text-align: center;
-      box-shadow: 0 8px 25px rgba(255, 255, 255, 0.08);
-    }
-
-    .lobby-btn:hover {
-      transform: scale(1.03);
-      background-color: #000000;
-      color: #ffffff;
-    }
-
-    .lobby-btn:active {
-      transform: scale(0.98);
-    }
-
-    /* Giant Bottom-Right Decorative Star */
-    .big-star-bg {
-      position: absolute;
-      bottom: -110px;
-      right: -90px;
-      width: clamp(320px, 50vw, 620px);
-      height: clamp(320px, 50vw, 620px);
-      pointer-events: none;
-      z-index: 1;
-    }
-
-    /* Center Popup Modal */
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background-color: rgba(0, 0, 0, 0.82);
-      backdrop-filter: blur(4px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 10;
-      padding: 20px;
-    }
-
-    .modal-overlay.active {
-      display: flex;
-    }
-
-    .modal-card {
-      background-color: #000000;
-      border: 4px solid #ffffff;
-      border-radius: 28px;
-      padding: 36px 32px;
-      width: 100%;
-      max-width: 400px;
-      text-align: center;
-      position: relative;
-      box-shadow: 0 0 40px rgba(255, 255, 255, 0.18);
-      animation: popIn 0.18s ease-out;
-    }
-
-    @keyframes popIn {
-      from { transform: scale(0.9); opacity: 0; }
-      to { transform: scale(1); opacity: 1; }
-    }
-
-    .close-modal {
-      position: absolute;
-      top: 14px;
-      right: 18px;
-      background: none;
-      border: none;
-      color: #ffffff;
-      font-size: 1.8rem;
-      cursor: pointer;
-      line-height: 1;
-    }
-
-    .modal-title {
-      font-family: 'Limelight', cursive;
-      font-size: 1.9rem;
-      margin-bottom: 10px;
-      letter-spacing: 1.5px;
-    }
-
-    .modal-subtitle {
-      font-size: 0.95rem;
-      color: #cccccc;
-      margin-bottom: 24px;
-    }
-
-    .code-input {
-      width: 100%;
-      background-color: #111111;
-      border: 3px solid #ffffff;
-      border-radius: 16px;
-      color: #ffffff;
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: 2.2rem;
-      font-weight: 700;
-      letter-spacing: 12px;
-      text-align: center;
-      padding: 14px;
-      margin-bottom: 14px;
-      outline: none;
-    }
-
-    .code-input::placeholder {
-      color: #444444;
-      letter-spacing: 8px;
-    }
-
-    .error-msg {
-      color: #ff6b6b;
-      font-size: 0.9rem;
-      min-height: 20px;
-      margin-bottom: 14px;
-    }
-
-    .modal-actions {
-      display: flex;
-      gap: 12px;
-      justify-content: center;
-    }
-
-    .action-btn {
-      flex: 1;
-      padding: 14px 18px;
-      border-radius: 16px;
-      font-family: 'Limelight', cursive;
-      font-size: 1.15rem;
-      letter-spacing: 1px;
-      cursor: pointer;
-      border: 2px solid #ffffff;
-      transition: 0.15s ease;
-    }
-
-    .btn-primary {
-      background-color: #ffffff;
-      color: #000000;
-    }
-
-    .btn-primary:hover {
-      background-color: #dddddd;
-    }
-
-    .btn-secondary {
-      background-color: #000000;
-      color: #ffffff;
-    }
-
-    .btn-secondary:hover {
-      background-color: #222222;
-    }
-
-    /* Mobile Adjustments */
-    @media (max-width: 600px) {
-      body {
-        padding: 28px 24px;
-      }
-      .lobby-btn {
-        padding: 26px 20px;
-      }
-      .big-star-bg {
-        width: 340px;
-        height: 340px;
-        bottom: -70px;
-        right: -70px;
-      }
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body { background: #000; color: #fff; font-family: 'Space Grotesk', sans-serif; height: 100vh; width: 100vw; overflow: hidden; }
+    #lobbyScreen { position: fixed; inset: 0; background: #000; display: flex; flex-direction: column; padding: 40px 50px; z-index: 20; }
+    #lobbyScreen.hidden { display: none; }
+    .header { z-index: 2; margin-bottom: 50px; }
+    .small-star { width: 58px; height: 58px; margin-bottom: 8px; display: block; }
+    .title { font-family: 'Limelight', cursive; font-size: clamp(2.8rem, 6vw, 4.5rem); letter-spacing: 3px; line-height: 1; }
+    .menu-buttons { display: flex; flex-direction: column; gap: 32px; z-index: 2; max-width: 440px; width: 100%; }
+    .lobby-btn { background: #fff; color: #000; border: 4px solid #fff; border-radius: 36px; padding: 34px 28px; font-family: 'Limelight', cursive; font-size: clamp(1.6rem, 3vw, 2.2rem); letter-spacing: 2px; cursor: pointer; transition: 0.15s; }
+    .lobby-btn:hover { transform: scale(1.03); background: #000; color: #fff; }
+    .big-star-bg { position: absolute; bottom: -110px; right: -90px; width: clamp(320px, 50vw, 620px); height: clamp(320px, 50vw, 620px); pointer-events: none; z-index: 1; }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.82); display: none; align-items: center; justify-content: center; z-index: 50; padding: 20px; }
+    .modal-overlay.active { display: flex; }
+    .modal-card { background: #000; border: 4px solid #fff; border-radius: 28px; padding: 36px 32px; width: 100%; max-width: 400px; text-align: center; position: relative; }
+    .close-modal { position: absolute; top: 14px; right: 18px; background: none; border: none; color: #fff; font-size: 1.8rem; cursor: pointer; }
+    .modal-title { font-family: 'Limelight', cursive; font-size: 1.9rem; margin-bottom: 10px; }
+    .modal-subtitle { font-size: 0.95rem; color: #ccc; margin-bottom: 24px; }
+    .code-input { width: 100%; background: #111; border: 3px solid #fff; border-radius: 16px; color: #fff; font-size: 2.2rem; font-weight: 700; letter-spacing: 12px; text-align: center; padding: 14px; margin-bottom: 14px; outline: none; }
+    .error-msg { color: #ff6b6b; font-size: 0.9rem; min-height: 20px; margin-bottom: 14px; }
+    .modal-actions { display: flex; gap: 12px; }
+    .action-btn { flex: 1; padding: 14px; border-radius: 16px; font-family: 'Limelight', cursive; font-size: 1.15rem; cursor: pointer; border: 2px solid #fff; }
+    .btn-primary { background: #fff; color: #000; }
+    .btn-secondary { background: #000; color: #fff; }
+    #studioScreen { position: fixed; inset: 0; display: none; background: #1c1c1c; overflow: hidden; }
+    #studioScreen.active { display: block; }
+    .black-sidebar { position: fixed; top: 0; left: 0; bottom: 0; width: 78px; background: #000; border-right: 2px solid #222; display: flex; flex-direction: column; align-items: center; padding: 14px 8px; gap: 10px; z-index: 30; overflow-y: auto; }
+    .tool-btn { width: 54px; height: 54px; border-radius: 14px; background: #111; border: 2px solid #333; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; font-size: 0.65rem; font-weight: 700; gap: 3px; flex-shrink: 0; }
+    .tool-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .tool-btn.active { background: #fff; color: #000; border-color: #fff; }
+    .color-wrapper { position: relative; width: 48px; height: 48px; border-radius: 50%; border: 3px solid #fff; overflow: hidden; cursor: pointer; flex-shrink: 0; }
+    #colorPicker { position: absolute; inset: -8px; width: 68px; height: 68px; border: none; cursor: pointer; }
+    .sub-panel { position: fixed; top: 16px; left: 92px; background: #000; border: 2px solid #fff; border-radius: 16px; padding: 10px 14px; display: flex; align-items: center; gap: 14px; z-index: 25; font-size: 0.85rem; }
+    .sub-panel select { background: #111; color: #fff; border: 1px solid #fff; border-radius: 8px; padding: 4px 8px; }
+    .room-hud { position: fixed; top: 16px; right: 16px; background: #000; border: 2px solid #fff; border-radius: 16px; padding: 8px 14px; display: flex; align-items: center; gap: 12px; z-index: 25; font-size: 0.85rem; }
+    .room-code-badge { font-family: 'Limelight', cursive; font-size: 1rem; letter-spacing: 1.5px; }
+    .hud-btn { background: #fff; color: #000; border: none; border-radius: 10px; padding: 5px 10px; font-weight: 700; font-size: 0.78rem; cursor: pointer; }
+    .hud-btn.outline { background: #000; color: #fff; border: 1px solid #fff; }
+    #viewport { position: fixed; top: 0; left: 78px; right: 0; bottom: 0; overflow: hidden; cursor: crosshair; touch-action: none; }
+    #canvasContainer { position: absolute; transform-origin: 0 0; }
+    #mainCanvas { display: block; background: #fff; }
+    #previewCanvas { position: absolute; top: 0; left: 0; pointer-events: none; }
   </style>
 </head>
 <body>
+  <div id="lobbyScreen">
+    <header class="header">
+      <svg class="small-star" viewBox="0 0 100 100" fill="none"><polygon points="50,5 63,36 96,39 71,60 79,93 50,75 21,93 29,60 4,39 37,36" stroke="#FFF" stroke-width="5" stroke-linejoin="round"/></svg>
+      <h1 class="title">STAR CANVAS</h1>
+    </header>
+    <main class="menu-buttons">
+      <button class="lobby-btn" id="openCreateBtn">CREATE ROOM</button>
+      <button class="lobby-btn" id="openJoinBtn">JOIN ROOM</button>
+    </main>
+    <svg class="big-star-bg" viewBox="0 0 100 100" fill="none"><polygon points="50,3 63,35 97,38 71,60 79,94 50,76 21,94 29,60 3,38 37,35" stroke="#FFF" stroke-width="1.8" stroke-linejoin="round"/></svg>
+  </div>
 
-  <!-- Top Left Star + Title -->
-  <header class="header">
-    <svg class="small-star" viewBox="0 0 100 100" fill="none" xmlns="http://w3.org">
-      <polygon points="50,5 63,36 96,39 71,60 79,93 50,75 21,93 29,60 4,39 37,36"
-               stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round"/>
-    </svg>
-    <h1 class="title">STAR CANVAS</h1>
-  </header>
-
-  <!-- Create & Join Room Buttons -->
-  <main class="menu-buttons">
-    <button class="lobby-btn" id="openCreateBtn">CREATE ROOM</button>
-    <button class="lobby-btn" id="openJoinBtn">JOIN ROOM</button>
-  </main>
-
-  <!-- Giant Bottom-Right Star -->
-  <svg class="big-star-bg" viewBox="0 0 100 100" fill="none" xmlns="http://w3.org">
-    <polygon points="50,3 63,35 97,38 71,60 79,94 50,76 21,94 29,60 3,38 37,35"
-             stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>
-  </svg>
-
-  <!-- Center Popup Modal -->
   <div class="modal-overlay" id="roomModal">
     <div class="modal-card">
-      <button class="close-modal" id="closeModalBtn" aria-label="Close">&times;</button>
+      <button class="close-modal" id="closeModalBtn">&times;</button>
       <h2 class="modal-title" id="modalTitle">CREATE ROOM</h2>
-      <p class="modal-subtitle" id="modalSubtitle">Pick a 4-digit code to share with your sister</p>
-
-      <input
-        type="text"
-        id="roomCodeInput"
-        class="code-input"
-        maxlength="4"
-        inputmode="numeric"
-        placeholder="0000"
-        autocomplete="off"
-      />
-
+      <p class="modal-subtitle" id="modalSubtitle">Pick a 4-digit code to share</p>
+      <input type="text" id="roomCodeInput" class="code-input" maxlength="4" inputmode="numeric" placeholder="0000" />
       <div class="error-msg" id="errorMsg"></div>
-
       <div class="modal-actions">
         <button class="action-btn btn-secondary" id="randomCodeBtn" type="button">RANDOM</button>
         <button class="action-btn btn-primary" id="confirmRoomBtn" type="button">ENTER</button>
@@ -289,84 +78,38 @@
     </div>
   </div>
 
-  <script>
-    const roomModal = document.getElementById('roomModal');
-    const modalTitle = document.getElementById('modalTitle');
-    const modalSubtitle = document.getElementById('modalSubtitle');
-    const roomCodeInput = document.getElementById('roomCodeInput');
-    const errorMsg = document.getElementById('errorMsg');
-    const randomCodeBtn = document.getElementById('randomCodeBtn');
-    const confirmRoomBtn = document.getElementById('confirmRoomBtn');
+  <div id="studioScreen">
+    <aside class="black-sidebar">
+      <button class="tool-btn active" data-tool="draw"><svg viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>DRAW</button>
+      <button class="tool-btn" data-tool="bucket"><svg viewBox="0 0 24 24"><path d="M19 11l-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11z"/><path d="M20 15s2 2.2 2 3.5a2 2 0 0 1-4 0c0-1.3 2-3.5 2-3.5z"/></svg>BUCKET</button>
+      <button class="tool-btn" data-tool="shape"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><circle cx="17" cy="17" r="4"/></svg>SHAPES</button>
+      <button class="tool-btn" data-tool="lasso"><svg viewBox="0 0 24 24"><path d="M7 22a5 5 0 0 1-2-4"/><path d="M3.3 14A6.8 6.8 0 0 1 2 10c0-4.4 4.5-8 10-8s10 3.6 10 8-4.5 8-10 8a12 12 0 0 1-5-1"/></svg>LASSO</button>
+      <button class="tool-btn" data-tool="eraser"><svg viewBox="0 0 24 24"><path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8L13.8 2.4c.8-.8 2-.8 2.8 0L21.6 7.4c.8.8.8 2 0 2.8L11 20"/></svg>ERASE</button>
+      <button class="tool-btn" data-tool="pan"><svg viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v4"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>MOVE</button>
+      <div class="color-wrapper"><input type="color" id="colorPicker" value="#000000" /></div>
+      <button class="tool-btn" id="clearCanvasBtn"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>CLEAR</button>
+    </aside>
 
-    let currentMode = 'create'; // 'create' or 'join'
+    <div class="sub-panel">
+      <label>Size: <input type="range" id="brushSize" min="2" max="50" value="6" /></label>
+      <label id="shapeSelectWrap" style="display:none;">Shape: <select id="shapeType"><option value="rect">Rectangle</option><option value="circle">Circle</option><option value="line">Line</option><option value="star">Star</option></select></label>
+      <span id="zoomLabel" style="color:#aaa;">100%</span>
+      <button class="hud-btn outline" id="resetViewBtn">Center</button>
+    </div>
 
-    function openModal(mode) {
-      currentMode = mode;
-      errorMsg.textContent = '';
-      roomCodeInput.value = '';
+    <div class="room-hud">
+      <span class="room-code-badge" id="activeRoomDisplay">ROOM: 0000</span>
+      <button class="hud-btn" id="saveImgBtn">SAVE</button>
+      <button class="hud-btn outline" id="leaveRoomBtn">LEAVE</button>
+    </div>
 
-      if (mode === 'create') {
-        modalTitle.textContent = 'CREATE ROOM';
-        modalSubtitle.textContent = 'Type a 4-digit room code (e.g. 9332)';
-        randomCodeBtn.style.display = 'block';
-        confirmRoomBtn.textContent = 'CREATE';
-      } else {
-        modalTitle.textContent = 'JOIN ROOM';
-        modalSubtitle.textContent = 'Enter the 4-digit code to join';
-        randomCodeBtn.style.display = 'none';
-        confirmRoomBtn.textContent = 'JOIN';
-      }
-
-      roomModal.classList.add('active');
-      setTimeout(() => roomCodeInput.focus(), 50);
-    }
-
-    function closeModal() {
-      roomModal.classList.remove('active');
-    }
-
-    // Only allow numbers in the 4-digit code box
-    roomCodeInput.addEventListener('input', () => {
-      roomCodeInput.value = roomCodeInput.value.replace(/[^0-9]/g, '');
-      errorMsg.textContent = '';
-    });
-
-    // Generate a random 4-digit code
-    randomCodeBtn.addEventListener('click', () => {
-      const randomNum = Math.floor(1000 + Math.random() * 9000);
-      roomCodeInput.value = randomNum.toString();
-      errorMsg.textContent = '';
-    });
-
-    // Handle Create or Join submission
-    function submitRoomCode() {
-      const code = roomCodeInput.value.trim();
-      if (code.length !== 4) {
-        errorMsg.textContent = 'Please enter a 4-digit number!';
-        return;
-      }
-
-      // Temporary confirmation until Step 2 (Canvas) is connected
-      alert(
-        currentMode === 'create'
-          ? `Lobby ${code} ready! Next step: connecting this button to the big canvas.`
-          : `Joining room ${code}! Next step: connecting this button to the big canvas.`
-      );
-      closeModal();
-    }
-
-    confirmRoomBtn.addEventListener('click', submitRoomCode);
-
-    // Allow pressing Enter key inside the input
-    roomCodeInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') submitRoomCode();
-    });
-
-    document.getElementById('openCreateBtn').addEventListener('click', () => openModal('create'));
-    document.getElementById('openJoinBtn').addEventListener('click', () => openModal('join'));
-    document.getElementById('closeModalBtn').addEventListener('click', closeModal);
-
-    // Close popup if clicking outside the card
-roomModal.addEventListener('click', (e) => {
-if (e.target === roomModal) closeModal();
-});
+    <div id="viewport">
+      <div id="canvasContainer">
+        <canvas id="mainCanvas" width="3000" height="3000"></canvas>
+        <canvas id="previewCanvas" width="3000" height="3000"></canvas>
+      </div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
